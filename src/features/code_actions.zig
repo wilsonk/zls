@@ -1133,10 +1133,12 @@ const DiagnosticKind = union(enum) {
     }
 
     fn parseEnum(comptime T: type, message: []const u8) ?T {
-        inline for (std.meta.fields(T)) |field| {
-            if (std.mem.startsWith(u8, message, field.name)) {
+        const info = @typeInfo(T).@"enum";
+        inline for (0..info.field_names.len) |i| {
+            const name = info.field_names[i];
+            if (std.mem.startsWith(u8, message, name)) {
                 // is there a better way to achieve this?
-                return @as(T, @enumFromInt(field.value));
+                return @as(T, @enumFromInt(i));
             }
         }
 

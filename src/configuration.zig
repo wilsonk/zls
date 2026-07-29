@@ -97,8 +97,11 @@ pub const Manager = struct {
         defer manager.impl.arena = arena_allocator.state;
 
         var duped: UnresolvedConfig = .{};
-        inline for (std.meta.fields(UnresolvedConfig)) |field| {
-            @field(duped, field.name) = try option.dupe(field.type, @field(config, field.name), arena_allocator.allocator());
+        const info = @typeInfo(UnresolvedConfig).@"struct";
+        inline for (0..info.field_names.len) |i| {
+            const name = info.field_names[i];
+            const ty = info.field_types[i];
+            @field(duped, name) = try option.dupe(ty, @field(config, name), arena_allocator.allocator());
         }
         manager.impl.configs.set(tag, duped);
         manager.impl.is_dirty = true;
@@ -111,8 +114,8 @@ pub const Manager = struct {
         config: *const Config,
     ) error{OutOfMemory}!void {
         var cfg: UnresolvedConfig = .{};
-        inline for (std.meta.fields(Config)) |field| {
-            @field(cfg, field.name) = @field(config, field.name);
+        inline for (std.meta.fieldNames(Config)) |name| {
+            @field(cfg, name) = @field(config, name);
         }
         try manager.setConfiguration(tag, &cfg);
     }
@@ -150,9 +153,9 @@ pub const Manager = struct {
             .global_cache_path = if (builtin.os.tag == .wasi) "/cache" else null,
         };
         for (manager.impl.configs.values) |unresolved_config| {
-            inline for (std.meta.fields(UnresolvedConfig)) |field| {
-                if (@field(unresolved_config, field.name)) |new_value| {
-                    @field(config, field.name) = new_value;
+            inline for (std.meta.fieldNames(UnresolvedConfig)) |name| {
+                if (@field(unresolved_config, name)) |new_value| {
+                    @field(config, name) = new_value;
                 }
             }
         }
@@ -364,15 +367,18 @@ pub const Manager = struct {
 
         var did_change: DidConfigChange = .{};
 
-        inline for (std.meta.fields(Config)) |field| {
-            const old_value = &@field(manager.config, field.name);
-            const new_value = @field(config, field.name);
+        const info = @typeInfo(Config).@"struct";
+        inline for (0..info.field_names.len) |i| {
+            const name = info.field_names[i];
+            const ty = info.field_types[i];
+            const old_value = &@field(manager.config, name);
+            const new_value = @field(config, name);
 
-            const is_eql = option.eql(field.type, old_value.*, new_value);
-            @field(did_change, field.name) = !is_eql;
+            const is_eql = option.eql(ty, old_value.*, new_value);
+            @field(did_change, name) = !is_eql;
 
             if (!is_eql) {
-                old_value.* = try option.dupe(field.type, new_value, arena_allocator.allocator());
+                old_value.* = try option.dupe(ty, new_value, arena_allocator.allocator());
             }
         }
 
@@ -698,13 +704,13 @@ comptime {
 /// The same struct as `Config` but every field is optional.
 pub const UnresolvedConfig = blk: {
     const struct_info: std.lang.Type.Struct = @typeInfo(Config).@"struct";
-    var field_types: [struct_info.fields.len]type = undefined;
-    var field_attrs: [struct_info.fields.len]std.lang.Type.StructField.Attributes = undefined;
-    for (&field_types, &field_attrs, struct_info.fields) |*ty, *attr, field| {
-        ty.* = if (@typeInfo(field.type) != .optional) ?field.type else field.type;
+    var field_types: [struct_info.field_types.len]type = undefined;
+    var field_attrs: [struct_info.field_attrs.len]std.lang.Type.Struct.FieldAttributes = undefined;
+    for (&field_types, &field_attrs, struct_info.field_types) |*ty, *attr, src_ty| {
+        ty.* = if (@typeInfo(src_ty) != .optional) ?src_ty else src_ty;
         attr.* = .{ .default_value_ptr = &@as(ty.*, null) };
     }
-    break :blk @Struct(.auto, null, std.meta.fieldNames(Config), &field_types, &field_attrs);
+    break :blk @Struct(.auto, null, struct_info.field_names, &field_types, &field_attrs);
 };
 
 /// A packed struct where every field name is copied from `Config` but the field type is `bool`.

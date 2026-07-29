@@ -63,14 +63,14 @@ pub const TokenModifiers = packed struct(u16) {
     pub fn format(modifiers: TokenModifiers, writer: *std.Io.Writer) std.Io.Writer.Error!void {
         try writer.writeAll(".{");
         var i: usize = 0;
-        inline for (std.meta.fields(TokenModifiers)) |field| {
-            if ((comptime !std.mem.eql(u8, field.name, "_")) and @field(modifiers, field.name)) {
+        inline for (std.meta.fieldNames(TokenModifiers)) |name| {
+            if ((comptime !std.mem.eql(u8, name, "_")) and @field(modifiers, name)) {
                 if (i == 0) {
                     try writer.writeAll(" .");
                 } else {
                     try writer.writeAll(", .");
                 }
-                try writer.writeAll(field.name);
+                try writer.writeAll(name);
                 try writer.writeAll(" = true");
                 i += 1;
             }
