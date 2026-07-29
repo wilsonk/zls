@@ -3331,16 +3331,16 @@ pub fn intInfo(ip: *InternPool, ty: Index, target: std.Target) std.lang.Type.Int
         .usize_type => return .{ .signedness = .unsigned, .bits = target.ptrBitWidth() },
         .isize_type => return .{ .signedness = .signed, .bits = target.ptrBitWidth() },
 
-        .c_char_type => return .{ .signedness = .signed, .bits = target.cTypeBitSize(.char) },
-        .c_short_type => return .{ .signedness = .signed, .bits = target.cTypeBitSize(.short) },
-        .c_ushort_type => return .{ .signedness = .unsigned, .bits = target.cTypeBitSize(.ushort) },
-        .c_int_type => return .{ .signedness = .signed, .bits = target.cTypeBitSize(.int) },
-        .c_uint_type => return .{ .signedness = .unsigned, .bits = target.cTypeBitSize(.uint) },
-        .c_long_type => return .{ .signedness = .signed, .bits = target.cTypeBitSize(.long) },
-        .c_ulong_type => return .{ .signedness = .unsigned, .bits = target.cTypeBitSize(.ulong) },
-        .c_longlong_type => return .{ .signedness = .signed, .bits = target.cTypeBitSize(.longlong) },
-        .c_ulonglong_type => return .{ .signedness = .unsigned, .bits = target.cTypeBitSize(.ulonglong) },
-        .c_longdouble_type => return .{ .signedness = .signed, .bits = target.cTypeBitSize(.longdouble) },
+        .c_char_type => return .{ .signedness = .signed, .bits = target.cTypeBitSize(.char) orelse 8 },
+        .c_short_type => return .{ .signedness = .signed, .bits = target.cTypeBitSize(.short) orelse 16 },
+        .c_ushort_type => return .{ .signedness = .unsigned, .bits = target.cTypeBitSize(.ushort) orelse 16 },
+        .c_int_type => return .{ .signedness = .signed, .bits = target.cTypeBitSize(.int) orelse 32 },
+        .c_uint_type => return .{ .signedness = .unsigned, .bits = target.cTypeBitSize(.uint) orelse 32 },
+        .c_long_type => return .{ .signedness = .signed, .bits = target.cTypeBitSize(.long) orelse 64 },
+        .c_ulong_type => return .{ .signedness = .unsigned, .bits = target.cTypeBitSize(.ulong) orelse 64 },
+        .c_longlong_type => return .{ .signedness = .signed, .bits = target.cTypeBitSize(.longlong) orelse 64 },
+        .c_ulonglong_type => return .{ .signedness = .unsigned, .bits = target.cTypeBitSize(.ulonglong) orelse 64 },
+        .c_longdouble_type => return .{ .signedness = .signed, .bits = target.cTypeBitSize(.longdouble) orelse 128 },
 
         // TODO revisit this when error sets support custom int types (comment taken from zig codebase)
         .anyerror_type => return .{ .signedness = .unsigned, .bits = 16 },
@@ -3400,7 +3400,7 @@ pub fn floatBits(ip: *InternPool, ty: Index, target: std.Target) u16 {
         .f64_type => 64,
         .f80_type => 80,
         .f128_type, .comptime_float_type => 128,
-        .c_longdouble_type => target.cTypeBitSize(.longdouble),
+        .c_longdouble_type => target.cTypeBitSize(.longdouble) orelse 128,
 
         else => unreachable,
     };
