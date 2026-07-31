@@ -858,7 +858,7 @@ pub fn main(init: std.process.Init) !u8 {
     defer gpa.free(source);
 
     const mode: Ast.Mode = if (std.mem.endsWith(u8, file_path, ".zon")) .zon else .zig;
-    var tree: Ast = try .parse(gpa, source, mode);
+    var tree: Ast = try .parse(gpa, source, .{ .mode = mode });
     defer tree.deinit(gpa);
 
     try renderToFile(
