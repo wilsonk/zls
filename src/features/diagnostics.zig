@@ -41,8 +41,7 @@ pub fn generateDiagnostics(
             .{ .error_bundle = error_bundle },
         );
     } else {
-        var wip: std.zig.ErrorBundle.Wip = undefined;
-        try wip.init(server.allocator);
+        var wip = try std.zig.ErrorBundle.Wip.init(server.allocator);
         defer wip.deinit();
 
         try collectParseDiagnostics(&handle.tree, &wip);
@@ -160,7 +159,7 @@ fn collectWarnStyleDiagnostics(
     defer tracy_zone.end();
 
     for (0..tree.nodes.len) |i| {
-        const node: Ast.Node.Index = @enumFromInt(i);
+        const node: Ast.Node.Index = @fromBackingInt(@intCast(i));
         if (ast.isBuiltinCall(tree, node)) {
             const builtin_token = tree.nodeMainToken(node);
             const call_name = tree.tokenSlice(builtin_token);
@@ -310,8 +309,7 @@ pub fn getAstCheckDiagnostics(server: *Server, handle: *DocumentStore.Handle) er
 
             if (!zir.hasCompileErrors()) return .empty;
 
-            var eb: std.zig.ErrorBundle.Wip = undefined;
-            try eb.init(server.allocator);
+            var eb = try std.zig.ErrorBundle.Wip.init(server.allocator);
             defer eb.deinit();
             try eb.addZirErrorMessages(zir, handle.tree, handle.tree.source, "");
             return try eb.toOwnedBundle("");
@@ -322,8 +320,7 @@ pub fn getAstCheckDiagnostics(server: *Server, handle: *DocumentStore.Handle) er
 
             if (!zoir.hasCompileErrors()) return .empty;
 
-            var eb: std.zig.ErrorBundle.Wip = undefined;
-            try eb.init(server.allocator);
+            var eb = try std.zig.ErrorBundle.Wip.init(server.allocator);
             defer eb.deinit();
             try eb.addZoirErrorMessages(zoir, handle.tree, handle.tree.source, "");
             return try eb.toOwnedBundle("");
@@ -396,8 +393,7 @@ pub fn getErrorBundleFromStderr(
     var notes: std.ArrayList(std.zig.ErrorBundle.MessageIndex) = .empty;
     defer notes.deinit(allocator);
 
-    var error_bundle: std.zig.ErrorBundle.Wip = undefined;
-    try error_bundle.init(allocator);
+    var error_bundle = try std.zig.ErrorBundle.Wip.init(allocator);
     defer error_bundle.deinit();
 
     const eb_empty_string = try error_bundle.addString("");
@@ -739,7 +735,7 @@ pub const BuildOnSave = struct {
         hasher.update(workspace_path);
         std.hash.autoHash(&hasher, header.step_id);
 
-        const diagnostic_tag: DiagnosticsCollection.Tag = @enumFromInt(@as(u32, @truncate(hasher.final())));
+        const diagnostic_tag: DiagnosticsCollection.Tag = @fromBackingInt(@intCast(@as(u32, @truncate(hasher.final()))));
 
         try diagnostic_tags.put(allocator, diagnostic_tag, {});
 

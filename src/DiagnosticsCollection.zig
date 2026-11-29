@@ -125,8 +125,7 @@ pub fn pushErrorBundle(
     const tracy_zone = tracy.trace(@src());
     defer tracy_zone.end();
 
-    var new_error_bundle: std.zig.ErrorBundle.Wip = undefined;
-    try new_error_bundle.init(collection.allocator);
+    var new_error_bundle = try std.zig.ErrorBundle.Wip.init(collection.allocator);
     defer new_error_bundle.deinit();
 
     collection.mutex.lockUncancelable(collection.io);
@@ -551,8 +550,8 @@ test DiagnosticsCollection {
     }
 
     {
-        try collection.pushErrorBundle(@enumFromInt(16), 4, null, eb2);
-        try collection.pushErrorBundle(@enumFromInt(17), 4, null, eb3);
+        try collection.pushErrorBundle(@fromBackingInt(@intCast(16)), 4, null, eb2);
+        try collection.pushErrorBundle(@fromBackingInt(@intCast(17)), 4, null, eb3);
 
         var diagnostics: std.ArrayList(lsp.types.Diagnostic) = .empty;
         try collection.collectLspDiagnosticsForDocument(uri, .@"utf-8", arena, &diagnostics);
@@ -621,8 +620,7 @@ fn createTestingErrorBundle(
     },
     compile_log_text: []const u8,
 ) error{OutOfMemory}!std.zig.ErrorBundle {
-    var eb: std.zig.ErrorBundle.Wip = undefined;
-    try eb.init(std.testing.allocator);
+    var eb = try std.zig.ErrorBundle.Wip.init(std.testing.allocator);
     errdefer eb.deinit();
 
     for (messages) |msg| {

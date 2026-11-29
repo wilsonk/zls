@@ -75,7 +75,7 @@ fn logFn(
         };
     }
 
-    if (@intFromEnum(level) > @intFromEnum(log_level)) return;
+    if (@backingInt(level) > @backingInt(log_level)) return;
     if (!log_stderr and log_file == null) return;
 
     const level_txt: []const u8 = switch (level) {
@@ -315,8 +315,7 @@ fn loadConfigFromFile(io: std.Io, allocator: std.mem.Allocator, file_path: []con
         &scanner,
         parse_options,
     ) catch |err| {
-        var eb: std.zig.ErrorBundle.Wip = undefined;
-        try eb.init(allocator);
+        var eb = try std.zig.ErrorBundle.Wip.init(allocator);
         errdefer eb.deinit();
 
         const src_path = try eb.addString(file_path);
